@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>カバネリ海門決戦 究極判別ツール</title>
+    <style>
+        :root { --bg: #0f0f0f; --card: #1e1e1e; --accent: #ff4500; --mu-red: #e53935; --iko-green: #4caf50; --kaba-blue: #1e88e5; --multi-gold: #fbc02d; --text: #eee; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 70px; }
+        .header { position: sticky; top: 0; background: #222; border-bottom: 2px solid var(--accent); padding: 10px; z-index: 100; text-align: center; }
+        #total-rank { font-size: 1.2rem; font-weight: bold; color: var(--multi-gold); }
+        .sub-info { font-size: 0.8rem; color: #aaa; margin-top: 4px; }
+        
+        .tab-content { display: none; padding: 10px; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        h2 { border-left: 4px solid var(--accent); padding-left: 10px; font-size: 0.9rem; color: var(--accent); margin: 15px 0 8px; }
+        .card { background: var(--card); border-radius: 8px; padding: 10px; margin-bottom: 10px; border: 1px solid #333; }
+        
+        /* ゲーム数入力エリア */
+        .g-input-container { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+        input[type="number"] { flex: 1; padding: 12px; background: #000; border: 1px solid var(--accent); color: #fff; border-radius: 4px; font-size: 1.2rem; font-weight: bold; text-align: center; }
+        .prob-display { font-size: 0.75rem; color: var(--multi-gold); margin-top: 5px; text-align: center; font-weight: bold; }
+
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; text-align: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center; }
+        button { padding: 12px 2px; border: none; border-radius: 4px; font-weight: bold; color: white; cursor: pointer; font-size: 0.75rem; }
+        button:active { transform: scale(0.95); opacity: 0.7; }
+        
+        .btn-mu { background: var(--mu-red); }
+        .btn-iko { background: var(--iko-green); }
+        .btn-kaba { background: var(--kaba-blue); }
+        .btn-multi { background: var(--multi-gold); color: #000; }
+        .btn-gray { background: #444; }
+        .btn-special { background: #8e24aa; }
+        
+        .val { font-size: 1.1rem; font-weight: bold; margin-top: 3px; }
+        select { width: 100%; padding: 12px; background: #333; color: #fff; border: 1px solid #555; border-radius: 4px; margin-top: 5px; }
+        
+        .tab-bar { position: fixed; bottom: 0; left: 0; width: 100%; height: 60px; background: #1a1a1a; display: flex; border-top: 1px solid #333; z-index: 1000; }
+        .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.7rem; color: #888; cursor: pointer; }
+        .tab-item.active { color: var(--accent); font-weight: bold; }
+        .log-item { border-bottom: 1px solid #222; padding: 6px 0; font-size: 0.8rem; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div id="total-rank">総合推測: 判別中...</div>
+        <div class="sub-info">駿城3000pt: <span id="v-3000">0</span>回 | 設定最低目安: <span id="v-min">1</span></div>
+    </div>
+
+    <div id="count-tab" class="tab-content active">
+        <h2>現在の総ゲーム数（直接入力）</h2>
+        <div class="card">
+            <div class="g-input-container">
+                <input type="number" id="total-g" placeholder="0" oninput="calc()">
+                <span style="font-weight:bold;">G</span>
+            </div>
+            <div class="prob-display">
+                チャンス目合算: <span id="ch-rate">1/--.-</span> | ベル: <span id="bell-rate">1/--.-</span>
+            </div>
+        </div>
+
+        <h2>チャンス目（引いた種類）</h2>
+        <div class="card">
+            <div class="grid-4">
+                <button class="btn-mu" onclick="add('ch-mu')">無名</button>
+                <button class="btn-iko" onclick="add('ch-iko')">生駒</button>
+                <button class="btn-kaba" onclick="add('ch-kaba')">カバネ</button>
+                <button class="btn-multi" onclick="add('ch-multi')">複合/AS</button>
+            </div>
+            <div class="grid-4">
+                <div class="val" id="v-ch-mu">0</div>
+                <div class="val" id="v-ch-iko">0</div>
+                <div class="val" id="v-ch-kaba">0</div>
+                <div class="val" id="v-ch-multi">0</div>
+            </div>
+        </div>
+
+        <h2>重要判別要素（ベル・REG・紹介）</h2>
+        <div class="card">
+            <div class="grid-3">
+                <button class="btn-gray" style="background:#2e7d32;" onclick="add('bell')">下段ベル</button>
+                <button class="btn-mu" onclick="add('reg3000')">駿城3000</button>
+                <button class="btn-special" onclick="add('mima-intro')">美馬紹介</button>
+            </div>
+            <div class="grid-3">
+                <div class="val" id="v-bell">0</div>
+                <div class="val" id="v-reg3000">0</div>
+                <div class="val" id="v-mima-intro">0</div>
+            </div>
+        </div>
+
+        <h2>設定示唆ボイス・終了画面</h2>
+        <div class="card">
+            <select onchange="addSpecial(this)">
+                <option value="">ボイス・終了画面等を選択</option>
+                <option value="6">設定6確定 (虹トロ/大吉/水着/無名守る)</option>
+                <option value="5">設定5以上 (キリン/来栖/ボイス無)</option>
+                <option value="4">設定4以上 (金トロ/中吉/菖蒲)</option>
+                <option value="2">設定2以上 (銅トロ/小吉/侑那)</option>
+                <option value="high3">高示唆・強 (アゲハ/景之最後)</option>
+                <option value="high2">高示唆・中 (菖蒲弓/景之ヒトか)</option>
+            </select>
+            <div class="grid-3" style="margin-top:10px;">
+                <button class="btn-kaba" onclick="add('m-intro')">男紹介</button>
+                <button class="btn-mu" onclick="add('f-intro')">女紹介</button>
+                <button class="btn-gray" onclick="resetAll()">全リセット</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="log-tab" class="tab-content">
+        <h2>実戦ログ</h2>
+        <div class="card" id="log-list">履歴はありません</div>
+    </div>
+
+    <div class="tab-bar">
+        <div class="tab-item active" onclick="showTab('count-tab', this)">📊<div>カウント</div></div>
+        <div class="tab-item" onclick="showTab('log-tab', this)">📜<div>ログ</div></div>
+    </div>
+
+    <script>
+        let s = { 
+            'ch-mu':0, 'ch-iko':0, 'ch-kaba':0, 'ch-multi':0,
+            bell:0, reg3000:0, 'mima-intro':0,
+            'm-intro':0, 'f-intro':0,
+            high:0, min:1
+        };
+        let history = [];
+
+        function showTab(id, el) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function add(key) {
+            s[key]++;
+            if(document.getElementById('v-'+key)) {
+                document.getElementById('v-'+key).innerText = s[key];
+            }
+            if(key === 'mima-intro') s.min = Math.max(s.min, 4);
+            log(key);
+            calc();
+        }
+
+        function addSpecial(el) {
+            if(!el.value) return;
+            const val = el.value;
+            if(val.startsWith('high')) s.high += parseInt(val.replace('high',''));
+            else s.min = Math.max(s.min, parseInt(val));
+            log(el.options[el.selectedIndex].text);
+            calc();
+            el.selectedIndex = 0;
+        }
+
+        function calc() {
+            const g = parseInt(document.getElementById('total-g').value) || 0;
+            const chTotal = s['ch-mu'] + s['ch-iko'] + s['ch-kaba'] + s['ch-multi'];
+            
+            // 確率計算
+            document.getElementById('ch-rate').innerText = g > 0 && chTotal > 0 ? "1/" + (g / chTotal).toFixed(1) : "1/--.-";
+            document.getElementById('bell-rate').innerText = g > 0 && s.bell > 0 ? "1/" + (g / s.bell).toFixed(1) : "1/--.-";
+            
+            // 画面表示更新
+            document.getElementById('v-3000').innerText = s.reg3000;
+            document.getElementById('v-min').innerText = s.min;
+
+            // 推測ロジック
+            let score = s.high + (s['mima-intro'] * 6) + (s.reg3000 * 4);
+            // ベル確率が1/105より良ければ加点
+            if(g > 500 && (g/s.bell) < 105) score += 5;
+
+            let rank = "C (低設定濃厚)";
+            if(s.min === 6) rank = "【設定6確定】";
+            else if(s.min === 5) rank = "【設定5以上】";
+            else if(s.min === 4 || score > 18) rank = "S (期待度MAX)";
+            else if(score > 10) rank = "A (高設定期待)";
+            else if(score > 4) rank = "B (中間〜高あり)";
+            document.getElementById('total-rank').innerText = "総合推測: " + rank;
+        }
+
+        function log(msg) {
+            const labels = {
+                'ch-mu':'無名チャンス目', 'ch-iko':'生駒チャンス目', 'ch-kaba':'カバネチャンス目', 'ch-multi':'複合チャンス目',
+                'bell':'下段ベル', 'reg3000':'駿城3000pt', 'mima-intro':'美馬紹介(4+)', 'm-intro':'男紹介', 'f-intro':'女紹介'
+            };
+            const text = labels[msg] || msg;
+            const time = new Date().toLocaleTimeString().slice(0,5);
+            history.unshift({time, text});
+            if(history.length > 20) history.pop();
+            const list = document.getElementById('log-list');
+            list.innerHTML = history.map(h => `<div class="log-item"><span>${h.text}</span><span style="color:#666">${h.time}</span></div>`).join('');
+        }
+
+        function resetAll() { if(confirm('データをリセットしますか？')) location.reload(); }
+    </script>
+</body>
+</html>
